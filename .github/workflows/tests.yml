@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # The Debian release the package is built for
+    container: rust:1-trixie
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - name: Install dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends libasound2-dev pkgconf python3-pytest
+      - name: Test the server, the plugins and the ALSA parts
+        run: cargo test --locked --workspace --no-fail-fast
+      - name: Test the HiFiBerryOS scripts
+        run: |
+          for test in dist/hifiberryos/tests/*.sh; do bash "$test" || exit 1; done
+          python3 -m pytest dist/hifiberryos/tests -v
